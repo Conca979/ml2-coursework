@@ -1,4 +1,4 @@
-"""Reusable dataset loading, cleaning, and encoding utilities for ML2 labworks."""
+"""Self-contained dataset loading, cleaning, and encoding utilities for Labwork 1."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 CKD_PATH = REPO_ROOT / "dataset" / "kidney_disease" / "kidney_disease.csv"
 ULC_DIR = REPO_ROOT / "dataset" / "urban+land+cover"
 

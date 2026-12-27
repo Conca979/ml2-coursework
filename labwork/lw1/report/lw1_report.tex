@@ -37,7 +37,7 @@
 \large Data Mining and Machine Learning II}
 \author{%
   \textbf{Nguyen Tung Duong} -- 23BA14076 \quad|\quad \textbf{Nguyen Chi Kien} -- 23BA14158\\[0.3em]
-  \small Reproducible Notebook: \texttt{labwork/lw1/lw1\_pca.ipynb}~\cite{lw1-notebook} \quad|\quad Repository: \texttt{ml2-coursework}~\cite{ml2-repo}
+  \small Source Code: \texttt{labwork/lw1/src/}~\cite{lw1-src} \quad|\quad Notebook: \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}
 }
 \date{\today}
 
@@ -105,7 +105,7 @@ Auditing the raw files before preprocessing exposed several critical issues:
 \end{figure}
 
 \subsection{Data Cleaning and Before-vs-After Comparison}
-For \textbf{CKD}, we (1) apply defensive whitespace trimming across all headers and string cells, (2) unify empty strings and \texttt{'?'} as \texttt{NaN}, (3) drop \texttt{id}, (4) convert physiologically impossible values (\texttt{sod < 50}, \texttt{pot > 15}) to \texttt{NaN} while preserving clinically valid extremes (\texttt{sc}, \texttt{bu}, \texttt{bgr}), and (5) impute numerical features with the column \textbf{median} (robust to right skew) and categorical features with the \textbf{mode}. For \textbf{ULC}, we integrate both partitions, strip trailing label whitespace, and drop the 1 exact duplicate, yielding 674 unique records. All cleaning routines are implemented in \texttt{src/ml2/datasets.py}~\cite{ml2-datasets} and mirrored in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}.
+For \textbf{CKD}, we (1) apply defensive whitespace trimming across all headers and string cells, (2) unify empty strings and \texttt{'?'} as \texttt{NaN}, (3) drop \texttt{id}, (4) convert physiologically impossible values (\texttt{sod < 50}, \texttt{pot > 15}) to \texttt{NaN} while preserving clinically valid extremes (\texttt{sc}, \texttt{bu}, \texttt{bgr}), and (5) impute numerical features with the column \textbf{median} (robust to right skew) and categorical features with the \textbf{mode}. For \textbf{ULC}, we integrate both partitions, strip trailing label whitespace, and drop the 1 exact duplicate, yielding 674 unique records. All cleaning routines are implemented in \texttt{labwork/lw1/src/datasets.py}~\cite{lw1-datasets} and mirrored in \texttt{labwork/lw1/src/lw1\_pca.ipynb}~\cite{lw1-notebook}.
 
 Table~\ref{tab:before-after} and Figure~\ref{fig:before-after} quantify the cleaning impact. Correcting the three impossible entry errors reduces \texttt{sod} standard deviation from 10.41 to 6.34 mEq/L and \texttt{pot} standard deviation by nearly $5\times$ (from 3.19 to 0.67 mEq/L), while median imputation preserves the central tendency of all attributes without discarding a single patient record.
 
@@ -136,7 +136,7 @@ Table~\ref{tab:before-after} and Figure~\ref{fig:before-after} quantify the clea
 
 \subsection{Data Integration}
 \begin{itemize}
-  \item \textbf{ULC (Applied):} The UCI repository splits ULC into a small training table (168 rows, ~25\%) and a larger testing table (507 rows, ~75\%). Because both files share an identical 148-column schema and represent samples from the same aerial imagery study area, vertically integrating them into one unified 674-row table provides adequate sample density across all 9 classes (29 to 122 samples/class) for full-dataset PCA and future stratified splits. The main integration challenges encountered were trailing whitespace in \texttt{class} strings and resolving the 1 cross-file duplicate.
+  \item \textbf{ULC (Applied):} The UCI repository splits ULC into a small training table (168 rows, ~25\%) and a larger testing table (507 rows, ~75\%). Because both files share an identical 148-column schema and represent samples from the same aerial imagery study area, vertically integrating them into one unified 674-row table provides adequate sample density across all 9 classes (29 to 122 samples/class) for full-dataset PCA and stratified cross-validation. The main integration challenges encountered were trailing whitespace in \texttt{class} strings and resolving the 1 cross-file duplicate.
   \item \textbf{CKD (Assessed):} CKD is already a self-contained single-cohort clinical table. Integrating external electronic health records (e.g., longitudinal lab histories, medication dosage, or demographic socioeconomic indicators) could improve predictive modeling, but is neither available nor feasible here due to patient anonymization (no patient linkage key), privacy regulations, and cross-laboratory calibration differences.
 \end{itemize}
 
@@ -148,7 +148,7 @@ Table~\ref{tab:before-after} and Figure~\ref{fig:before-after} quantify the clea
 \textbf{Target variables and ML tasks:} CKD's label \texttt{classification} defines a moderately imbalanced \textbf{binary classification} task (250 \texttt{ckd} [62.5\%] vs.\ 150 \texttt{notckd} [37.5\%]). ULC's label \texttt{class} defines an imbalanced \textbf{9-class supervised classification} task (\texttt{building}: 122, \texttt{concrete}: 116, \texttt{grass}: 112, \texttt{tree}: 105, \texttt{shadow}: 61, \texttt{asphalt}: 59, \texttt{car}: 36, \texttt{soil}: 34, \texttt{pool}: 29). With labels withheld, both datasets also support unsupervised clustering and dimensionality reduction.
 
 \subsection{Statistical and Correlation Analysis}
-Sample mean $\bar{x}_j = \frac{1}{n}\sum_i x_{ij}$, sample variance $s_j^2 = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)^2$, sample covariance $\text{cov}(x_j, x_k) = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)(x_{ik}-\bar{x}_k)$, and Pearson correlation $r_{jk} = \text{cov}(x_j,x_k)/(s_j s_k)$ were computed for all numerical features (full matrices are available in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}).
+Sample mean $\bar{x}_j = \frac{1}{n}\sum_i x_{ij}$, sample variance $s_j^2 = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)^2$, sample covariance $\text{cov}(x_j, x_k) = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)(x_{ik}-\bar{x}_k)$, and Pearson correlation $r_{jk} = \text{cov}(x_j,x_k)/(s_j s_k)$ were computed for all numerical features (full matrices are available in \texttt{labwork/lw1/src/lw1\_pca.ipynb}~\cite{lw1-notebook}).
 
 \textbf{Analyzing categorical features:} Because arithmetic mean and variance are meaningless for nominal labels, categorical features are analyzed using \textbf{frequency distributions}, \textbf{mode}, \textbf{Shannon entropy} $H(X) = -\sum_c p_c \log_2 p_c$ (measuring category balance/uncertainty, max $1.0$ bit for binary attributes), and the \textbf{Chi-square test of independence ($\chi^2$)} paired with \textbf{Cram\'er's $V$} ($V = \sqrt{\chi^2 / (n \cdot \min(r-1, c-1))}$) to quantify association strength with the target. As shown in Table~\ref{tab:cat-stats}, hypertension (\texttt{htn}, $V = 0.585$, $p = 1.25 \times 10^{-31}$) and diabetes mellitus (\texttt{dm}, $V = 0.554$, $p = 1.71 \times 10^{-28}$) exhibit the strongest categorical association with CKD, while bacteria (\texttt{ba}, $V = 0.176$) is the weakest yet still statistically significant ($p < 0.001$).
 
@@ -204,7 +204,7 @@ Sample mean $\bar{x}_j = \frac{1}{n}\sum_i x_{ij}$, sample variance $s_j^2 = \fr
 \subsection{Preprocessing, Computation, and Verification}
 Before applying PCA, both datasets underwent (1) cleaning and imputation, (2) dropping non-feature identifiers (\texttt{id}) and targets, (3) binary encoding of CKD categorical attributes, and (4) Z-score standardization to produce $Z \in \mathbb{R}^{n \times d}$.
 
-Principal components were computed manually via eigendecomposition and verified against \texttt{scikit-learn} in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}:
+Principal components were computed manually via eigendecomposition and verified against \texttt{scikit-learn} in \texttt{labwork/lw1/src/lw1\_pca.ipynb}~\cite{lw1-notebook}:
 \begin{equation}
   C = \frac{1}{n - 1} Z^T Z, \quad C v_k = \lambda_k v_k \ (\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_d \ge 0), \quad Y = Z V_p,
 \end{equation}
@@ -364,13 +364,13 @@ M.~Iqbal, \emph{Chronic Kidney Disease Dataset (CKD)}, Kaggle (derived from the 
 B.~Johnson and Z.~Xie, \emph{Urban Land Cover Dataset (ID 295)}, UCI Machine Learning Repository, 2013. Available: \url{https://archive.ics.uci.edu/dataset/295/urban+land+cover}.
 
 \bibitem{lw1-notebook}
-N.~T.~Duong and N.~C.~Kien, \emph{Labwork 1: Data Study and Principal Component Analysis (Colab-Ready Notebook)}, \texttt{labwork/lw1/lw1\_pca.ipynb}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/labwork/lw1/lw1_pca.ipynb}.
+N.~T.~Duong and N.~C.~Kien, \emph{Labwork 1: Data Study and Principal Component Analysis (Colab-Ready Notebook)}, \texttt{labwork/lw1/src/lw1\_pca.ipynb}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/labwork/lw1/src/lw1_pca.ipynb}.
 
-\bibitem{ml2-datasets}
-N.~T.~Duong and N.~C.~Kien, \emph{Shared Dataset Loading and Cleaning Utilities}, \texttt{src/ml2/datasets.py}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/src/ml2/datasets.py}.
+\bibitem{lw1-datasets}
+N.~T.~Duong and N.~C.~Kien, \emph{Labwork 1 Dataset Loading and Cleaning Utilities}, \texttt{labwork/lw1/src/datasets.py}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/labwork/lw1/src/datasets.py}.
 
-\bibitem{ml2-repo}
-N.~T.~Duong and N.~C.~Kien, \emph{ML2 Coursework Repository}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework}.
+\bibitem{lw1-src}
+N.~T.~Duong and N.~C.~Kien, \emph{Labwork 1 Source Directory}, \texttt{labwork/lw1/src/}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/tree/main/labwork/lw1/src}.
 
 \end{thebibliography}
 
