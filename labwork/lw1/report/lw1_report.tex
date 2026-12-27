@@ -1,0 +1,377 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+
+% Clean A4 page margins (no external geometry package needed)
+\setlength{\paperwidth}{210mm}
+\setlength{\paperheight}{297mm}
+\setlength{\hoffset}{-1in}
+\setlength{\voffset}{-1in}
+\setlength{\oddsidemargin}{20mm}
+\setlength{\evensidemargin}{20mm}
+\setlength{\textwidth}{170mm}
+\setlength{\topmargin}{16mm}
+\setlength{\headheight}{0mm}
+\setlength{\headsep}{0mm}
+\setlength{\textheight}{258mm}
+\setlength{\footskip}{10mm}
+
+% Clean booktabs-like rules using standard LaTeX
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\toprule}{\hline\hline}
+\newcommand{\midrule}{\hline}
+\newcommand{\bottomrule}{\hline\hline}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{Labwork 1: Data Study and Principal Component Analysis (PCA)}\\[0.3em]
+\large Data Mining and Machine Learning II}
+\author{%
+  \textbf{Nguyen Tung Duong} -- 23BA14076 \quad|\quad \textbf{Nguyen Chi Kien} -- 23BA14158\\[0.3em]
+  \small Reproducible Notebook: \texttt{labwork/lw1/lw1\_pca.ipynb}~\cite{lw1-notebook} \quad|\quad Repository: \texttt{ml2-coursework}~\cite{ml2-repo}
+}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report studies two publicly available tabular datasets with contrasting dimensionalities and data quality profiles: the \textbf{Chronic Kidney Disease (CKD)} clinical dataset (400 records, 24 mixed numerical/categorical features, binary target) and the \textbf{Urban Land Cover (ULC)} remote-sensing dataset (675 raw records integrated into 674 unique instances, 147 numerical features, 9-class target). We perform a systematic audit of feature types, data quality defects, cleaning, integration, transformation, and statistical structure, followed by Principal Component Analysis (PCA). Experimental results verify that cleaning impossible clinical entry errors removes nearly 80\% of spurious potassium variance, standardization prevents scale-dominant features from hijacking 80--99.9\% of variance, and PCA compresses ULC by 87.1\% (147 to 19 components) with 90.3\% variance retained and no loss in 5-fold linear classification accuracy (81.90\%).
+\end{abstract}
+
+% ============================================================================
+\section{Study of the Datasets}
+% ============================================================================
+
+\subsection{Dataset Selection and Overview}
+Two publicly available datasets, each exceeding six features, were selected so they provide complementary analytical challenges:
+
+\begin{enumerate}
+  \item \textbf{Chronic Kidney Disease (CKD)} (Kaggle / UCI Repository~\cite{ckd-dataset}): Contains $n = 400$ hospital patient records described by $d = 24$ clinical attributes (plus a row index \texttt{id} and binary target \texttt{classification}: \texttt{ckd} vs.\ \texttt{notckd}). It exhibits severe missingness, inconsistent missing-value tokens, physiological entry errors, and mixed numerical/categorical variables.
+  \item \textbf{Urban Land Cover (ULC)} (UCI Repository, ID 295~\cite{ulc-dataset}): Provided as two separate CSV partitions (\texttt{training.csv}: 168 records; \texttt{testing.csv}: 507 records) extracted from high-resolution aerial imagery across 9 urban land-cover classes. Each sample is described by $d = 147$ continuous numerical attributes comprising 21 base spectral, shape, and Gray-Level Co-occurrence Matrix (GLCM) texture descriptors measured across 7 spatial segmentation scales (base, 40, 60, 80, 100, 120, and 140).
+\end{enumerate}
+
+\subsection{Feature Types}
+Table~\ref{tab:feature-types} classifies all attributes in both datasets according to quantitative vs.\ qualitative, numerical vs.\ categorical, and continuous vs.\ discrete distinctions.
+
+\begin{table}[htbp]
+\centering
+\caption{Feature taxonomy for the CKD and Urban Land Cover datasets.}
+\label{tab:feature-types}
+\small
+\begin{tabularx}{\textwidth}{l l c X}
+\toprule
+\textbf{Dataset} & \textbf{Feature Category} & \textbf{Count} & \textbf{Attributes} \\
+\midrule
+CKD & Continuous quantitative (numerical) & 7 & \texttt{bgr}, \texttt{bu}, \texttt{sc}, \texttt{sod}, \texttt{pot}, \texttt{hemo}, \texttt{rc} \\
+CKD & Discrete quantitative (integer numerical) & 4 & \texttt{age}, \texttt{bp}, \texttt{pcv}, \texttt{wc} \\
+CKD & Discrete ordinal quantitative (numerical) & 3 & \texttt{sg} (5 levels), \texttt{al} (0--5), \texttt{su} (0--5) \\
+CKD & Binary qualitative (categorical) & 10 & \texttt{rbc}, \texttt{pc}, \texttt{pcc}, \texttt{ba}, \texttt{htn}, \texttt{dm}, \texttt{cad}, \texttt{appet}, \texttt{pe}, \texttt{ane} \\
+CKD & Target (binary qualitative) / Dropped ID & 1 + 1 & \texttt{classification} (\texttt{ckd}/\texttt{notckd}); \texttt{id} (dropped) \\
+\midrule
+ULC & Continuous quantitative (numerical) & 147 & 21 spectral/shape/texture descriptors (\texttt{Mean\_R}, \texttt{NDVI}, \texttt{Area}, \texttt{ShpIndx}, \texttt{GLCM1--3}, \ldots) $\times$ 7 spatial scales \\
+ULC & Target (multi-class nominal qualitative) & 1 & \texttt{class} (9 land-cover categories) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data Quality Issues and Impact on Analysis}
+Auditing the raw files before preprocessing exposed several critical issues:
+
+\begin{itemize}
+  \item \textbf{Formatting and label inconsistencies:} In ULC, every class label carries a trailing space in the raw UCI files (e.g., \texttt{'building '}, \texttt{'tree '}). In CKD, numeric columns \texttt{pcv}, \texttt{wc}, and \texttt{rc} contain literal \texttt{'?'} placeholders alongside empty cells, causing standard CSV parsers to infer them as text rather than numeric types (and raw Kaggle copies can also contain stray tab characters). Applying defensive string trimming and unifying missing tokens resolves these inconsistencies reliably.
+  \item \textbf{Missing values (CKD):} CKD contains \textbf{1,012 missing cells} (9.73\% of the table), affecting \textbf{242 of 400 rows (60.5\%)}. Missingness is encoded inconsistently as empty cells (\texttt{""}) and literal \texttt{'?'} tokens (1 each in \texttt{pcv}, \texttt{wc}, and \texttt{rc}). Highest missingness occurs in \texttt{rbc} (38.0\%), \texttt{rc} (32.8\%), \texttt{wc} (26.5\%), \texttt{pot} (22.0\%), and \texttt{sod} (21.8\%) (Figure~\ref{fig:quality-audit}). ULC has zero missing values.
+  \item \textbf{Target leakage via identifier (CKD):} Rows \texttt{id = 0..249} belong exclusively to \texttt{ckd} and rows \texttt{id = 250..399} exclusively to \texttt{notckd}. Retaining \texttt{id} would artificially distort PCA and grant trivial 100\% leakage in supervised tasks.
+  \item \textbf{Incorrect values and outliers:} CKD contains three physiologically impossible human serum measurements: \texttt{sod = 4.5} mEq/L (next lowest: 104.0, median: 138.0) and \texttt{pot = 39.0, 47.0} mEq/L (next highest: 7.6, median: 4.4), almost certainly decimal-point entry errors. Conversely, extreme values in \texttt{sc} (up to 76.0 mg/dL) and \texttt{bu} (up to 391.0 mg/dL) reflect genuine severe renal failure. In ULC, 1.97\% of feature cells lie outside the $1.5\times\text{IQR}$ fence, reflecting real large-area buildings and irregular object boundaries rather than corrupted records.
+  \item \textbf{Duplicate records:} CKD has 0 duplicates (excluding \texttt{id}). In ULC, \texttt{training.csv} and \texttt{testing.csv} have no internal duplicates, but share \textbf{1 exact cross-file duplicate} (\texttt{class = 'tree'}, \texttt{BrdIndx = 1.26}, \texttt{Area = 216}).
+\end{itemize}
+
+\textbf{Impact on analysis:} Unhandled missing values prevent covariance and eigendecomposition computation; naive listwise deletion would discard 60.5\% of CKD patients and bias estimates toward healthier subjects. Impossible outliers (\texttt{sod = 4.5}, \texttt{pot = 47}) quadratically inflate sample variance and pull principal components toward isolated noise points. Cross-file duplicates inflate statistical certainty and cause train/test leakage.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig01_ckd_quality_audit.png}
+\caption{CKD data quality audit prior to cleaning: (left) missingness percentage across all 24 features; (right) raw boxplots distinguishing physiologically impossible entry errors (\texttt{sod}, \texttt{pot}) from genuine severe-disease extremes (\texttt{sc}).}
+\label{fig:quality-audit}
+\end{figure}
+
+\subsection{Data Cleaning and Before-vs-After Comparison}
+For \textbf{CKD}, we (1) apply defensive whitespace trimming across all headers and string cells, (2) unify empty strings and \texttt{'?'} as \texttt{NaN}, (3) drop \texttt{id}, (4) convert physiologically impossible values (\texttt{sod < 50}, \texttt{pot > 15}) to \texttt{NaN} while preserving clinically valid extremes (\texttt{sc}, \texttt{bu}, \texttt{bgr}), and (5) impute numerical features with the column \textbf{median} (robust to right skew) and categorical features with the \textbf{mode}. For \textbf{ULC}, we integrate both partitions, strip trailing label whitespace, and drop the 1 exact duplicate, yielding 674 unique records. All cleaning routines are implemented in \texttt{src/ml2/datasets.py}~\cite{ml2-datasets} and mirrored in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}.
+
+Table~\ref{tab:before-after} and Figure~\ref{fig:before-after} quantify the cleaning impact. Correcting the three impossible entry errors reduces \texttt{sod} standard deviation from 10.41 to 6.34 mEq/L and \texttt{pot} standard deviation by nearly $5\times$ (from 3.19 to 0.67 mEq/L), while median imputation preserves the central tendency of all attributes without discarding a single patient record.
+
+\begin{table}[htbp]
+\centering
+\caption{CKD before-vs-after cleaning comparison on key numerical attributes ($n = 400$).}
+\label{tab:before-after}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r r c c}
+\toprule
+\textbf{Feat.} & \textbf{Raw Miss.} & \textbf{Clean Miss.} & \textbf{Raw Mean} & \textbf{Clean Mean} & \textbf{Raw Std} & \textbf{Clean Std} & \textbf{Raw Min/Max} & \textbf{Clean Min/Max} \\
+\midrule
+\texttt{sod}  & 87  & 0 & 137.53 & 137.97 & 10.41 & 6.34 & 4.5 / 163.0 & 104.0 / 163.0 \\
+\texttt{pot}  & 88  & 0 & 4.63   & 4.38   & 3.19  & 0.67 & 2.5 / 47.0  & 2.5 / 7.6 \\
+\texttt{sc}   & 17  & 0 & 3.07   & 3.00   & 5.74  & 5.63 & 0.4 / 76.0  & 0.4 / 76.0 \\
+\texttt{hemo} & 52  & 0 & 12.53  & 12.54  & 2.91  & 2.72 & 3.1 / 17.8  & 3.1 / 17.8 \\
+\texttt{wc}   & 106 & 0 & 8406.1 & 8298.5 & 2944.5 & 2529.6 & 2200 / 26400 & 2200 / 26400 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig02_before_after_cleaning.png}
+\caption{Cleaning and integration outcomes: CKD \texttt{sod} and \texttt{pot} distributions before vs.\ after error correction and imputation (left, center), and ULC class composition after integrating \texttt{training.csv} (168) with unique \texttt{testing.csv} records (506) into 674 instances (right).}
+\label{fig:before-after}
+\end{figure}
+
+\subsection{Data Integration}
+\begin{itemize}
+  \item \textbf{ULC (Applied):} The UCI repository splits ULC into a small training table (168 rows, ~25\%) and a larger testing table (507 rows, ~75\%). Because both files share an identical 148-column schema and represent samples from the same aerial imagery study area, vertically integrating them into one unified 674-row table provides adequate sample density across all 9 classes (29 to 122 samples/class) for full-dataset PCA and future stratified splits. The main integration challenges encountered were trailing whitespace in \texttt{class} strings and resolving the 1 cross-file duplicate.
+  \item \textbf{CKD (Assessed):} CKD is already a self-contained single-cohort clinical table. Integrating external electronic health records (e.g., longitudinal lab histories, medication dosage, or demographic socioeconomic indicators) could improve predictive modeling, but is neither available nor feasible here due to patient anonymization (no patient linkage key), privacy regulations, and cross-laboratory calibration differences.
+\end{itemize}
+
+\subsection{Data Transformation and Target Variables}
+\textbf{Categorical encoding:} All 10 categorical features in CKD are binary and were encoded to $\{0, 1\}$ with consistent clinical polarity ($1 =$ abnormal, present, yes, or poor appetite), yielding a 24-feature numerical matrix without introducing dummy-variable collinearity.
+
+\textbf{Standardization vs.\ normalization:} Feature ranges span four to five orders of magnitude in both datasets (\texttt{sg}: $0.02$ vs.\ \texttt{wc}: $24{,}200$ in CKD; \texttt{GLCM1}: $0.74$ vs.\ \texttt{Area\_140}: $51{,}512$ in ULC). We apply \textbf{Z-score standardization} ($z_{ij} = (x_{ij} - \bar{x}_j)/s_j$) rather than Min-Max $[0,1]$ normalization prior to PCA. Min-Max scaling compresses typical observations into a narrow band whenever heavy-tailed outliers exist (such as \texttt{sc = 76} or \texttt{Area\_140 = 51578}), whereas Z-score standardization centers each variable at zero and equalizes every feature's variance to exactly 1.
+
+\textbf{Target variables and ML tasks:} CKD's label \texttt{classification} defines a moderately imbalanced \textbf{binary classification} task (250 \texttt{ckd} [62.5\%] vs.\ 150 \texttt{notckd} [37.5\%]). ULC's label \texttt{class} defines an imbalanced \textbf{9-class supervised classification} task (\texttt{building}: 122, \texttt{concrete}: 116, \texttt{grass}: 112, \texttt{tree}: 105, \texttt{shadow}: 61, \texttt{asphalt}: 59, \texttt{car}: 36, \texttt{soil}: 34, \texttt{pool}: 29). With labels withheld, both datasets also support unsupervised clustering and dimensionality reduction.
+
+\subsection{Statistical and Correlation Analysis}
+Sample mean $\bar{x}_j = \frac{1}{n}\sum_i x_{ij}$, sample variance $s_j^2 = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)^2$, sample covariance $\text{cov}(x_j, x_k) = \frac{1}{n-1}\sum_i (x_{ij}-\bar{x}_j)(x_{ik}-\bar{x}_k)$, and Pearson correlation $r_{jk} = \text{cov}(x_j,x_k)/(s_j s_k)$ were computed for all numerical features (full matrices are available in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}).
+
+\textbf{Analyzing categorical features:} Because arithmetic mean and variance are meaningless for nominal labels, categorical features are analyzed using \textbf{frequency distributions}, \textbf{mode}, \textbf{Shannon entropy} $H(X) = -\sum_c p_c \log_2 p_c$ (measuring category balance/uncertainty, max $1.0$ bit for binary attributes), and the \textbf{Chi-square test of independence ($\chi^2$)} paired with \textbf{Cram\'er's $V$} ($V = \sqrt{\chi^2 / (n \cdot \min(r-1, c-1))}$) to quantify association strength with the target. As shown in Table~\ref{tab:cat-stats}, hypertension (\texttt{htn}, $V = 0.585$, $p = 1.25 \times 10^{-31}$) and diabetes mellitus (\texttt{dm}, $V = 0.554$, $p = 1.71 \times 10^{-28}$) exhibit the strongest categorical association with CKD, while bacteria (\texttt{ba}, $V = 0.176$) is the weakest yet still statistically significant ($p < 0.001$).
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical analysis of CKD's 10 categorical features ranked by Cram\'er's $V$ against \texttt{classification}.}
+\label{tab:cat-stats}
+\small
+\begin{tabular}{l l r r r r r}
+\toprule
+\textbf{Feature} & \textbf{Mode} & \textbf{Mode (\%)} & \textbf{Entropy (bits)} & \textbf{$\chi^2$ vs.\ Target} & \textbf{$p$-value} & \textbf{Cram\'er's $V$} \\
+\midrule
+\texttt{htn}   & \texttt{no}         & 63.2 & 0.949 & 136.93 & $1.25 \times 10^{-31}$ & 0.585 \\
+\texttt{dm}    & \texttt{no}         & 65.8 & 0.927 & 122.60 & $1.71 \times 10^{-28}$ & 0.554 \\
+\texttt{appet} & \texttt{good}       & 79.5 & 0.732 & 59.89  & $1.00 \times 10^{-14}$ & 0.387 \\
+\texttt{pc}    & \texttt{normal}     & 81.0 & 0.701 & 54.34  & $1.69 \times 10^{-13}$ & 0.369 \\
+\texttt{pe}    & \texttt{no}         & 81.0 & 0.701 & 54.34  & $1.69 \times 10^{-13}$ & 0.369 \\
+\texttt{ane}   & \texttt{no}         & 85.0 & 0.610 & 40.49  & $1.97 \times 10^{-10}$ & 0.318 \\
+\texttt{rbc}   & \texttt{normal}     & 88.2 & 0.522 & 30.17  & $3.96 \times 10^{-8}$  & 0.275 \\
+\texttt{pcc}   & \texttt{notpresent} & 89.5 & 0.485 & 26.40  & $2.78 \times 10^{-7}$  & 0.257 \\
+\texttt{cad}   & \texttt{no}         & 91.5 & 0.420 & 20.58  & $5.72 \times 10^{-6}$  & 0.227 \\
+\texttt{ba}    & \texttt{notpresent} & 94.5 & 0.307 & 12.33  & $4.47 \times 10^{-4}$  & 0.176 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Strongest correlations:}
+\begin{itemize}
+  \item \textbf{CKD (Figure~\ref{fig:ckd-corr}):} The strongest overall correlation is between hemoglobin and packed cell volume (\texttt{hemo}--\texttt{pcv}, $r = 0.8475$), followed by \texttt{pcv}--\texttt{rc} ($r = 0.6935$) and \texttt{hemo}--\texttt{rc} ($r = 0.6675$), reflecting the shared hematological anemia triad in chronic kidney disease. Secondary clinical clusters include glycemic indicators (\texttt{su}--\texttt{bgr}, $r = 0.6270$), comorbidities (\texttt{htn}--\texttt{dm}, $r = 0.6081$), and renal waste retention (\texttt{bu}--\texttt{sc}, $r = 0.5815$). The strongest negative correlation is \texttt{bu}--\texttt{hemo} ($r = -0.5416$), as uremia suppresses red blood cell production.
+  \item \textbf{ULC (Figure~\ref{fig:ulc-corr}):} Extreme cross-scale multicollinearity dominates the 147$\times$147 matrix, visible as a repeating 7$\times$7 diagonal stripe pattern. The strongest pair overall is \texttt{Mean\_R\_120}--\texttt{Mean\_R\_140} ($r = 0.9936$), followed by \texttt{Mean\_G\_120}--\texttt{Mean\_G\_140} ($r = 0.9930$) and \texttt{Bright\_120}--\texttt{Bright\_140} ($r = 0.9917$). Within the single base scale (21 features), \texttt{Mean\_R}--\texttt{Mean\_G} ($r = 0.9818$) and \texttt{Bright}--\texttt{Mean\_R} ($r = 0.9706$) are nearly collinear; the strongest negative correlation is \texttt{GLCM1\_140}--\texttt{GLCM3\_140} ($r = -0.9354$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{../figures/fig03_ckd_correlation.png}
+\caption{CKD Pearson correlation matrix across the 14 cleaned numerical features.}
+\label{fig:ckd-corr}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig04_ulc_correlation.png}
+\caption{ULC Pearson correlation matrices: (left) full $147\times 147$ matrix revealing strong cross-scale block redundancy across all 7 segmentation scales; (right) zoomed $21\times 21$ base-scale matrix.}
+\label{fig:ulc-corr}
+\end{figure}
+
+\textbf{Summary of Section 1 findings:} Data cleaning, integration, and transformation directly govern analytical reliability. Without cleaning, CKD loses 60.5\% of rows or suffers a $4.8\times$ variance distortion in \texttt{pot}; without integration and deduplication, ULC suffers a skewed 25/75 partition and train/test leakage; and without standardization, high-magnitude features overwhelm multivariate distance and variance calculations.
+
+% ============================================================================
+\section{Principal Component Analysis (PCA)}
+% ============================================================================
+
+\subsection{Preprocessing, Computation, and Verification}
+Before applying PCA, both datasets underwent (1) cleaning and imputation, (2) dropping non-feature identifiers (\texttt{id}) and targets, (3) binary encoding of CKD categorical attributes, and (4) Z-score standardization to produce $Z \in \mathbb{R}^{n \times d}$.
+
+Principal components were computed manually via eigendecomposition and verified against \texttt{scikit-learn} in \texttt{lw1\_pca.ipynb}~\cite{lw1-notebook}:
+\begin{equation}
+  C = \frac{1}{n - 1} Z^T Z, \quad C v_k = \lambda_k v_k \ (\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_d \ge 0), \quad Y = Z V_p,
+\end{equation}
+where $V_p = [v_1, \dots, v_p] \in \mathbb{R}^{d \times p}$ collects the $p$ orthonormal eigenvectors corresponding to the largest eigenvalues. Manual eigendecomposition matched \texttt{sklearn.decomposition.PCA} to machine precision ($\max|\Delta\text{EVR}| = 5.55 \times 10^{-17}$ for CKD and $2.78 \times 10^{-16}$ for ULC).
+
+Table~\ref{tab:std-effect} confirms why standardization is indispensable: without standardization, white blood cell count (\texttt{wc}) alone hijacks \textbf{99.87\%} of CKD's PC1 variance and \texttt{Area\_140} hijacks \textbf{80.57\%} of ULC's PC1 variance solely due to unit scale rather than information content.
+
+\begin{table}[htbp]
+\centering
+\caption{Effect of Z-score standardization on PCA explained variance.}
+\label{tab:std-effect}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l r l r r}
+\toprule
+\textbf{Dataset} & \textbf{Unstd.\ PC1 (\%)} & \textbf{Dominant Unstd.\ Feature} & \textbf{Std.\ PC1 (\%)} & \textbf{Std.\ PC1+PC2 (\%)} \\
+\midrule
+CKD (24 features)  & 99.87 & \texttt{wc} (range 24,200)     & 29.38 & 37.16 \\
+ULC (147 features) & 80.57 & \texttt{Area\_140} (range 51,512) & 27.29 & 44.36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explained Variance: Highest vs.\ Lowest Variance Components}
+Figure~\ref{fig:scree} displays the scree and cumulative explained variance plots. In CKD, PC1 captures 29.38\% of total variance (the primary clinical disease axis), followed by a gentler tail across PC2--PC24 (7.78\%, 7.20\%, 5.08\%, 4.62\%, \ldots) because the 24 medical variables contain moderately independent clinical signals. In contrast, ULC exhibits a steep elbow: PC1--PC5 alone explain 67.18\% of total variance (27.29\%, 17.07\%, 10.24\%, 7.47\%, 5.11\%) because multi-scale image descriptors are heavily redundant.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig05_pca_scree_cumulative.png}
+\caption{Scree plots and cumulative explained variance curves for CKD (all 24 PCs) and ULC (first 40 of 147 PCs), with 80\% and 90\% variance thresholds highlighted.}
+\label{fig:scree}
+\end{figure}
+
+\textbf{Highest-variance vs.\ lowest-variance components:}
+\begin{itemize}
+  \item \textbf{Highest-variance PCs} align with directions of maximum global spread and shared covariance across features. Retaining them preserves dominant latent structure and minimizes Euclidean reconstruction error ($\text{MSE} = \frac{1}{d}\sum_{k=p+1}^{d}\lambda_k$).
+  \item \textbf{Lowest-variance PCs} capture near-constant linear combinations, sensor noise, and exact/near-exact multicollinearity. In ULC, \texttt{PC146} and \texttt{PC147} have eigenvalues $\approx 0.000000$ because \texttt{Bright} is essentially an exact linear average of the spectral band means (\texttt{Mean\_R}, \texttt{Mean\_G}, \texttt{Mean\_NIR}) across scales. While discarding bottom PCs achieves noise filtering and compression, inspecting them is still valuable for diagnosing redundant variables or detecting anomalous points that violate normal linear relationships.
+\end{itemize}
+
+Table~\ref{tab:top-bot} and Figure~\ref{fig:top-bot} confirm this contrast empirically: projecting onto Top-2 PCs yields clear class structure and lower reconstruction RMSE (0.7927 in CKD, 0.7459 in ULC), whereas Bottom-2 PCs collapse all classes into an indistinguishable noise cloud with near-maximal RMSE (0.9914 in CKD, 1.0000 in ULC).
+
+\begin{table}[htbp]
+\centering
+\caption{Quantitative comparison between selecting the Top-2 (highest variance) and Bottom-2 (lowest variance) PCs.}
+\label{tab:top-bot}
+\small
+\begin{tabular}{l l r c r}
+\toprule
+\textbf{Dataset} & \textbf{Component Subset} & \textbf{Explained Var.\ (\%)} & \textbf{Eigenvalues ($\lambda$)} & \textbf{Recon.\ RMSE} \\
+\midrule
+CKD & Top-2 PCs (\texttt{PC1}, \texttt{PC2})       & 37.1574 & 7.069, 1.871       & 0.7927 \\
+CKD & Bottom-2 PCs (\texttt{PC23}, \texttt{PC24})  & 1.7194  & 0.2705, 0.1432     & 0.9914 \\
+\midrule
+ULC & Top-2 PCs (\texttt{PC1}, \texttt{PC2})       & 44.3631 & 40.182, 25.129     & 0.7459 \\
+ULC & Bottom-2 PCs (\texttt{PC146}, \texttt{PC147}) & 0.0000  & 0.000000, 0.000000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig06_pca_top_vs_bottom_pcs.png}
+\caption{2D projections onto Top-2 PCs (left) vs.\ Bottom-2 PCs (right) for CKD (top) and ULC (bottom). Highest-variance components reveal meaningful class structure; lowest-variance components collapse into unstructured noise.}
+\label{fig:top-bot}
+\end{figure}
+
+\subsection{Varying the Number of Principal Components ($p$)}
+Using the lecture reconstruction rule $\hat{Z} = Y V_p^T$, we varied $p$ across cumulative variance thresholds from 50\% to 99\% (Table~\ref{tab:vary-p} and Figure~\ref{fig:vary-k}). Following the course guideline of retaining 80--90\% variance:
+
+\begin{itemize}
+  \item \textbf{CKD ($d = 24$):} Reaching 80\% variance requires $p = 13$ components (45.8\% dimensionality reduction, RMSE = 0.4221); 90\% requires $p = 17$ (29.2\% reduction, RMSE = 0.2986). Because clinical lab tests capture distinct physiological organs, compression is moderate.
+  \item \textbf{ULC ($d = 147$):} Reaching 80\% variance requires only $p = 10$ components (\textbf{93.2\% dimensionality reduction}, RMSE = 0.4348); 90\% requires only $p = 19$ (\textbf{87.1\% reduction}, RMSE = 0.3112), and even 99\% requires just 64 of 147 features (56.5\% reduction). High multi-scale redundancy makes PCA exceptionally effective on ULC.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Retained variance, dimensionality reduction ratio, and standardized reconstruction error as $p$ varies.}
+\label{tab:vary-p}
+\small
+\begin{tabular}{c | r r r r | r r r r}
+\toprule
+& \multicolumn{4}{c|}{\textbf{CKD ($d = 24$)}} & \multicolumn{4}{c}{\textbf{ULC ($d = 147$)}} \\
+\textbf{Target} & \textbf{$p$} & \textbf{Red.\ (\%)} & \textbf{Ret.\ (\%)} & \textbf{RMSE} & \textbf{$p$} & \textbf{Red.\ (\%)} & \textbf{Ret.\ (\%)} & \textbf{RMSE} \\
+\midrule
+50\% &  5 & 79.2 & 54.06 & 0.6778 &  3 & 98.0 & 54.60 & 0.6738 \\
+70\% & 10 & 58.3 & 73.32 & 0.5165 &  6 & 95.9 & 71.71 & 0.5319 \\
+80\% & 13 & 45.8 & 82.19 & 0.4221 & 10 & 93.2 & 81.09 & 0.4348 \\
+85\% & 15 & 37.5 & 87.25 & 0.3571 & 13 & 91.2 & 85.22 & 0.3844 \\
+90\% & 17 & 29.2 & 91.08 & 0.2986 & 19 & 87.1 & 90.31 & 0.3112 \\
+95\% & 20 & 16.7 & 95.73 & 0.2067 & 31 & 78.9 & 95.19 & 0.2194 \\
+99\% & 23 &  4.2 & 99.40 & 0.0771 & 64 & 56.5 & 99.03 & 0.0983 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig07_pca_varying_k_reconstruction.png}
+\caption{Cumulative explained variance (solid blue) and standardized reconstruction RMSE (dashed red) as a function of retained principal components $p$ for CKD and ULC.}
+\label{fig:vary-k}
+\end{figure}
+
+\subsection{2D Visualization and Pattern Interpretation}
+Figure~\ref{fig:2d-proj} plots both datasets in the $(\text{PC1}, \text{PC2})$ plane colored by their class labels alongside the top-10 feature loadings:
+
+\begin{itemize}
+  \item \textbf{CKD (37.16\% variance in 2D):} Healthy patients (\texttt{notckd}, blue) form a remarkably tight, homogeneous cluster at $\text{PC1} > +1.5, \text{PC2} \approx 0$. By contrast, \texttt{ckd} patients (red) span a broad continuum across $\text{PC1} \in [-9, +2]$ with minimal class overlap near $\text{PC1} \approx +1.8$. Loading inspection explains why: \textbf{PC1} represents a renal-hematological health index loaded positively on \texttt{pcv} ($+0.314$), \texttt{hemo} ($+0.312$), and \texttt{rc} ($+0.281$), and negatively on \texttt{htn} ($-0.271$), \texttt{al} ($-0.256$), and \texttt{bu} ($-0.241$). \textbf{PC2} separates diabetic/glycemic CKD profiles (\texttt{su} $+0.485$, \texttt{bgr} $+0.462$, \texttt{dm} $+0.234$) from severe anemic/uremic CKD profiles (\texttt{ane} $-0.298$, \texttt{bu} $-0.277$, \texttt{sc} $-0.253$).
+  \item \textbf{ULC (44.36\% variance in 2D):} \textbf{PC1} captures multi-scale spectral brightness and visible reflectance (\texttt{Mean\_R\_80..140} $+0.133$, \texttt{Mean\_G\_120..140} $+0.131$, opposed to texture \texttt{GLCM2\_120} $-0.130$), while \textbf{PC2} captures object geometry and shape complexity (\texttt{ShpIndx\_80..120} $+0.157$, \texttt{BordLngth\_100} $+0.149$, vs.\ \texttt{Dens\_80} $-0.146$). Bright impervious surfaces (\texttt{concrete}, \texttt{building}) separate cleanly to the right ($\text{PC1} > +3$), with \texttt{concrete} higher on PC2 (elongated/complex shapes) and \texttt{building} lower (compact footprints). Dark/vegetated classes (\texttt{tree}, \texttt{shadow}, \texttt{asphalt}) occupy $\text{PC1} < 0$, while \texttt{grass}, \texttt{car}, \texttt{soil}, and \texttt{pool} overlap substantially in 2D because 55.6\% of variance (notably NIR/NDVI vegetation contrasts and fine-scale texture) resides in PC3--PC19.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig08_pca_2d_projections_and_loadings.png}
+\caption{2D PCA projections colored by ground-truth class labels (top row) and top-10 feature loadings sorted by $|\text{PC1}|$ (bottom row) for CKD and ULC.}
+\label{fig:2d-proj}
+\end{figure}
+
+\subsection{Comparison of Original vs.\ PCA-Transformed Representations}
+Table~\ref{tab:orig-vs-pca} compares the original standardized feature space with PCA-transformed representations across dimensionality, multicollinearity ($\max |r_{jk}|$ for $j \ne k$), reconstruction error, and a 5-fold stratified Logistic Regression sanity check measuring retained discriminative signal.
+
+\begin{table}[htbp]
+\centering
+\caption{Original standardized representation vs.\ PCA-transformed representations.}
+\label{tab:orig-vs-pca}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l l r r r r r r}
+\toprule
+\textbf{Dataset} & \textbf{Representation} & \textbf{Dims ($p$)} & \textbf{Red.\ (\%)} & \textbf{Var.\ (\%)} & \textbf{Max $|r|$} & \textbf{RMSE} & \textbf{5-Fold Acc.\ (\%)} \\
+\midrule
+CKD & Original (Standardized) & 24 &  0.0 & 100.00 & 0.8475 & 0.0000 & 99.25 \\
+CKD & PCA (90\% var, $p=17$)  & 17 & 29.2 &  91.08 & 0.0000 & 0.2986 & \textbf{99.50} \\
+CKD & PCA (80\% var, $p=13$)  & 13 & 45.8 &  82.19 & 0.0000 & 0.4221 & 99.25 \\
+CKD & PCA (2D, $p=2$)         &  2 & 91.7 &  37.16 & 0.0000 & 0.7927 & 98.75 \\
+\midrule
+ULC & Original (Standardized) & 147 &  0.0 & 100.00 & 0.9936 & 0.0000 & 81.90 \\
+ULC & PCA (90\% var, $p=19$)  &  19 & 87.1 &  90.31 & 0.0000 & 0.3112 & \textbf{81.90} \\
+ULC & PCA (80\% var, $p=10$)  &  10 & 93.2 &  81.09 & 0.0000 & 0.4348 & 81.60 \\
+ULC & PCA (2D, $p=2$)         &   2 & 98.6 &  44.36 & 0.0000 & 0.7459 & 59.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection*{Advantages and Limitations of PCA}
+\begin{itemize}
+  \item \textbf{Information preservation:} PCA completely removes linear multicollinearity ($\max|r|$ drops from 0.8475/0.9936 to 0.0000) and achieves massive lossless compression on redundant high-dimensional data: ULC drops from 147 to 19 features (87.1\% reduction) while keeping 90.31\% of variance and the exact same 81.90\% 5-fold accuracy; CKD improves slightly from 99.25\% to 99.50\% at $p=17$ due to mild denoising. However, because PCA is unsupervised and linear, it optimizes total variance rather than class separation and cannot capture non-linear manifolds—cutting ULC down to 2D drops linear accuracy from 81.90\% to 59.35\%.
+  \item \textbf{Interpretability:} Original features carry direct clinical or physical units (e.g., hemoglobin in g/dL, area in $\text{m}^2$) that domain experts can threshold directly (e.g., in medical diagnosis or decision trees). Each PCA coordinate is a dense linear combination of all $d$ standardized variables, reducing direct explainability and requiring loading analysis to infer meaning.
+  \item \textbf{Visualization:} PCA offers an immediate, deterministic, parameter-free 2D overview that successfully reveals global geometry (CKD's compact healthy cluster vs.\ heterogeneous disease spread; ULC's spectral brightness vs.\ shape axes). Its primary visual limitation is projection crowding when many classes and $>50\%$ of variance lie beyond the first two orthogonal axes, as observed among ULC's 9 land-cover classes.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{ckd-dataset}
+M.~Iqbal, \emph{Chronic Kidney Disease Dataset (CKD)}, Kaggle (derived from the UCI Machine Learning Repository). Available: \url{https://www.kaggle.com/datasets/mansoordaku/ckdisease}.
+
+\bibitem{ulc-dataset}
+B.~Johnson and Z.~Xie, \emph{Urban Land Cover Dataset (ID 295)}, UCI Machine Learning Repository, 2013. Available: \url{https://archive.ics.uci.edu/dataset/295/urban+land+cover}.
+
+\bibitem{lw1-notebook}
+N.~T.~Duong and N.~C.~Kien, \emph{Labwork 1: Data Study and Principal Component Analysis (Colab-Ready Notebook)}, \texttt{labwork/lw1/lw1\_pca.ipynb}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/labwork/lw1/lw1_pca.ipynb}.
+
+\bibitem{ml2-datasets}
+N.~T.~Duong and N.~C.~Kien, \emph{Shared Dataset Loading and Cleaning Utilities}, \texttt{src/ml2/datasets.py}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework/blob/main/src/ml2/datasets.py}.
+
+\bibitem{ml2-repo}
+N.~T.~Duong and N.~C.~Kien, \emph{ML2 Coursework Repository}, GitHub. Available: \url{https://github.com/Conca979/ml2-coursework}.
+
+\end{thebibliography}
+
+\end{document}

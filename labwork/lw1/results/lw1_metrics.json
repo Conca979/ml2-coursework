@@ -1,0 +1,651 @@
+{
+  "ckd": {
+    "raw_shape": [
+      400,
+      26
+    ],
+    "clean_shape": [
+      400,
+      25
+    ],
+    "n_features": 24,
+    "n_numeric": 14,
+    "n_categorical": 10,
+    "total_missing_cells": 1012,
+    "missing_pct": 9.73,
+    "rows_with_missing": 242,
+    "rows_with_missing_pct": 60.5,
+    "literal_q_counts": {
+      "pcv": 1,
+      "wc": 1,
+      "rc": 1
+    },
+    "target_counts": {
+      "ckd": 250,
+      "notckd": 150
+    },
+    "before_after": [
+      {
+        "Feature": "sod",
+        "Raw Missing": 87,
+        "Clean Missing": 0,
+        "Raw Mean": 137.53,
+        "Clean Mean": 137.97,
+        "Raw Std": 10.41,
+        "Clean Std": 6.34,
+        "Raw Min / Max": "4.50 / 163.00",
+        "Clean Min / Max": "104.00 / 163.00"
+      },
+      {
+        "Feature": "pot",
+        "Raw Missing": 88,
+        "Clean Missing": 0,
+        "Raw Mean": 4.63,
+        "Clean Mean": 4.38,
+        "Raw Std": 3.19,
+        "Clean Std": 0.67,
+        "Raw Min / Max": "2.50 / 47.00",
+        "Clean Min / Max": "2.50 / 7.60"
+      },
+      {
+        "Feature": "sc",
+        "Raw Missing": 17,
+        "Clean Missing": 0,
+        "Raw Mean": 3.07,
+        "Clean Mean": 3.0,
+        "Raw Std": 5.74,
+        "Clean Std": 5.63,
+        "Raw Min / Max": "0.40 / 76.00",
+        "Clean Min / Max": "0.40 / 76.00"
+      },
+      {
+        "Feature": "hemo",
+        "Raw Missing": 52,
+        "Clean Missing": 0,
+        "Raw Mean": 12.53,
+        "Clean Mean": 12.54,
+        "Raw Std": 2.91,
+        "Clean Std": 2.72,
+        "Raw Min / Max": "3.10 / 17.80",
+        "Clean Min / Max": "3.10 / 17.80"
+      },
+      {
+        "Feature": "wc",
+        "Raw Missing": 106,
+        "Clean Missing": 0,
+        "Raw Mean": 8406.12,
+        "Clean Mean": 8298.5,
+        "Raw Std": 2944.47,
+        "Clean Std": 2529.59,
+        "Raw Min / Max": "2200.00 / 26400.00",
+        "Clean Min / Max": "2200.00 / 26400.00"
+      }
+    ],
+    "cat_stats": [
+      {
+        "Feature": "htn",
+        "Mode": "no",
+        "Mode Pct (%)": 63.2,
+        "Entropy (bits)": 0.949,
+        "Chi2 vs Target": 136.93,
+        "p-value": "1.25e-31",
+        "Cramer's V": 0.585
+      },
+      {
+        "Feature": "dm",
+        "Mode": "no",
+        "Mode Pct (%)": 65.8,
+        "Entropy (bits)": 0.927,
+        "Chi2 vs Target": 122.6,
+        "p-value": "1.71e-28",
+        "Cramer's V": 0.554
+      },
+      {
+        "Feature": "appet",
+        "Mode": "good",
+        "Mode Pct (%)": 79.5,
+        "Entropy (bits)": 0.732,
+        "Chi2 vs Target": 59.89,
+        "p-value": "1.00e-14",
+        "Cramer's V": 0.387
+      },
+      {
+        "Feature": "pc",
+        "Mode": "normal",
+        "Mode Pct (%)": 81.0,
+        "Entropy (bits)": 0.701,
+        "Chi2 vs Target": 54.34,
+        "p-value": "1.69e-13",
+        "Cramer's V": 0.369
+      },
+      {
+        "Feature": "pe",
+        "Mode": "no",
+        "Mode Pct (%)": 81.0,
+        "Entropy (bits)": 0.701,
+        "Chi2 vs Target": 54.34,
+        "p-value": "1.69e-13",
+        "Cramer's V": 0.369
+      },
+      {
+        "Feature": "ane",
+        "Mode": "no",
+        "Mode Pct (%)": 85.0,
+        "Entropy (bits)": 0.61,
+        "Chi2 vs Target": 40.49,
+        "p-value": "1.97e-10",
+        "Cramer's V": 0.318
+      },
+      {
+        "Feature": "rbc",
+        "Mode": "normal",
+        "Mode Pct (%)": 88.2,
+        "Entropy (bits)": 0.522,
+        "Chi2 vs Target": 30.17,
+        "p-value": "3.96e-08",
+        "Cramer's V": 0.275
+      },
+      {
+        "Feature": "pcc",
+        "Mode": "notpresent",
+        "Mode Pct (%)": 89.5,
+        "Entropy (bits)": 0.485,
+        "Chi2 vs Target": 26.4,
+        "p-value": "2.78e-07",
+        "Cramer's V": 0.257
+      },
+      {
+        "Feature": "cad",
+        "Mode": "no",
+        "Mode Pct (%)": 91.5,
+        "Entropy (bits)": 0.42,
+        "Chi2 vs Target": 20.58,
+        "p-value": "5.72e-06",
+        "Cramer's V": 0.227
+      },
+      {
+        "Feature": "ba",
+        "Mode": "notpresent",
+        "Mode Pct (%)": 94.5,
+        "Entropy (bits)": 0.307,
+        "Chi2 vs Target": 12.33,
+        "p-value": "4.47e-04",
+        "Cramer's V": 0.176
+      }
+    ],
+    "top_corr_all": [
+      {
+        "Feature 1": "hemo",
+        "Feature 2": "pcv",
+        "Pearson r": 0.8474896283048782,
+        "Abs r": 0.8474896283048782
+      },
+      {
+        "Feature 1": "pcv",
+        "Feature 2": "rc",
+        "Pearson r": 0.6934725356307856,
+        "Abs r": 0.6934725356307856
+      },
+      {
+        "Feature 1": "hemo",
+        "Feature 2": "rc",
+        "Pearson r": 0.6675118121222793,
+        "Abs r": 0.6675118121222793
+      },
+      {
+        "Feature 1": "su",
+        "Feature 2": "bgr",
+        "Pearson r": 0.6270021144587431,
+        "Abs r": 0.6270021144587431
+      },
+      {
+        "Feature 1": "htn",
+        "Feature 2": "dm",
+        "Pearson r": 0.6081176154224914,
+        "Abs r": 0.6081176154224914
+      }
+    ],
+    "top_corr_num": [
+      {
+        "Feature 1": "hemo",
+        "Feature 2": "pcv",
+        "Pearson r": 0.8474896283048782,
+        "Abs r": 0.8474896283048782
+      },
+      {
+        "Feature 1": "pcv",
+        "Feature 2": "rc",
+        "Pearson r": 0.6934725356307856,
+        "Abs r": 0.6934725356307856
+      },
+      {
+        "Feature 1": "hemo",
+        "Feature 2": "rc",
+        "Pearson r": 0.6675118121222793,
+        "Abs r": 0.6675118121222793
+      },
+      {
+        "Feature 1": "su",
+        "Feature 2": "bgr",
+        "Pearson r": 0.6270021144587431,
+        "Abs r": 0.6270021144587431
+      },
+      {
+        "Feature 1": "bu",
+        "Feature 2": "sc",
+        "Pearson r": 0.581517375402549,
+        "Abs r": 0.581517375402549
+      }
+    ],
+    "strongest_neg_num": {
+      "pair": [
+        "bu",
+        "hemo"
+      ],
+      "r": -0.5416
+    },
+    "pca_evr_top5_pct": [
+      29.38,
+      7.78,
+      7.2,
+      5.08,
+      4.62
+    ],
+    "pca_evr_bot2_pct": [
+      1.1242,
+      0.5952
+    ],
+    "pca_unstd_pc1_pct": 99.87,
+    "pca_unstd_dom_feature": "wc",
+    "pca_manual_diff": 5.551115123125783e-17,
+    "varying_p": [
+      {
+        "Target Variance": "50%",
+        "Components (p)": 5,
+        "Dim Reduction (%)": 79.2,
+        "Actual Retained (%)": 54.06,
+        "Reconstruction MSE": 0.4594,
+        "Reconstruction RMSE": 0.6778,
+        "Rel. Frobenius Err": 0.6778
+      },
+      {
+        "Target Variance": "70%",
+        "Components (p)": 10,
+        "Dim Reduction (%)": 58.3,
+        "Actual Retained (%)": 73.32,
+        "Reconstruction MSE": 0.2668,
+        "Reconstruction RMSE": 0.5165,
+        "Rel. Frobenius Err": 0.5165
+      },
+      {
+        "Target Variance": "80%",
+        "Components (p)": 13,
+        "Dim Reduction (%)": 45.8,
+        "Actual Retained (%)": 82.19,
+        "Reconstruction MSE": 0.1781,
+        "Reconstruction RMSE": 0.4221,
+        "Rel. Frobenius Err": 0.4221
+      },
+      {
+        "Target Variance": "85%",
+        "Components (p)": 15,
+        "Dim Reduction (%)": 37.5,
+        "Actual Retained (%)": 87.25,
+        "Reconstruction MSE": 0.1275,
+        "Reconstruction RMSE": 0.3571,
+        "Rel. Frobenius Err": 0.3571
+      },
+      {
+        "Target Variance": "90%",
+        "Components (p)": 17,
+        "Dim Reduction (%)": 29.2,
+        "Actual Retained (%)": 91.08,
+        "Reconstruction MSE": 0.0892,
+        "Reconstruction RMSE": 0.2986,
+        "Rel. Frobenius Err": 0.2986
+      },
+      {
+        "Target Variance": "95%",
+        "Components (p)": 20,
+        "Dim Reduction (%)": 16.7,
+        "Actual Retained (%)": 95.73,
+        "Reconstruction MSE": 0.0427,
+        "Reconstruction RMSE": 0.2067,
+        "Rel. Frobenius Err": 0.2067
+      },
+      {
+        "Target Variance": "99%",
+        "Components (p)": 23,
+        "Dim Reduction (%)": 4.2,
+        "Actual Retained (%)": 99.4,
+        "Reconstruction MSE": 0.006,
+        "Reconstruction RMSE": 0.0771,
+        "Rel. Frobenius Err": 0.0771
+      }
+    ],
+    "top_pc1_loadings": {
+      "pcv": 0.314,
+      "hemo": 0.312,
+      "rc": 0.281,
+      "htn": -0.271,
+      "al": -0.256,
+      "bu": -0.241
+    },
+    "top_pc2_loadings": {
+      "su": 0.485,
+      "bgr": 0.462,
+      "ane": -0.298,
+      "bu": -0.277,
+      "sc": -0.253,
+      "dm": 0.234
+    },
+    "comparison": [
+      {
+        "Dataset": "CKD",
+        "Representation": "Original (Standardized)",
+        "Dims (p)": 24,
+        "Dim Reduction (%)": 0.0,
+        "Retained Var (%)": 100.0,
+        "Max |Off-Diag r|": 0.8475,
+        "Recon. RMSE": 0.0,
+        "5-Fold LogReg Acc (%)": 99.25
+      },
+      {
+        "Dataset": "CKD",
+        "Representation": "PCA (90% var, p=17)",
+        "Dims (p)": 17,
+        "Dim Reduction (%)": 29.2,
+        "Retained Var (%)": 91.08,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.2986,
+        "5-Fold LogReg Acc (%)": 99.5
+      },
+      {
+        "Dataset": "CKD",
+        "Representation": "PCA (80% var, p=13)",
+        "Dims (p)": 13,
+        "Dim Reduction (%)": 45.8,
+        "Retained Var (%)": 82.19,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.4221,
+        "5-Fold LogReg Acc (%)": 99.25
+      },
+      {
+        "Dataset": "CKD",
+        "Representation": "PCA (2D, p=2)",
+        "Dims (p)": 2,
+        "Dim Reduction (%)": 91.7,
+        "Retained Var (%)": 37.16,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.7927,
+        "5-Fold LogReg Acc (%)": 98.75
+      }
+    ]
+  },
+  "ulc": {
+    "raw_train_shape": [
+      168,
+      148
+    ],
+    "raw_test_shape": [
+      507,
+      148
+    ],
+    "clean_shape": [
+      674,
+      148
+    ],
+    "n_features": 147,
+    "duplicates_removed": 1,
+    "iqr_outlier_cell_pct": 1.97,
+    "target_counts": {
+      "building": 122,
+      "concrete": 116,
+      "grass": 112,
+      "tree": 105,
+      "shadow": 61,
+      "asphalt": 59,
+      "car": 36,
+      "soil": 34,
+      "pool": 29
+    },
+    "top_corr_all": [
+      {
+        "Feature 1": "Mean_R_120",
+        "Feature 2": "Mean_R_140",
+        "Pearson r": 0.9935511025419292,
+        "Abs r": 0.9935511025419292
+      },
+      {
+        "Feature 1": "Mean_G_120",
+        "Feature 2": "Mean_G_140",
+        "Pearson r": 0.9929897087196536,
+        "Abs r": 0.9929897087196536
+      },
+      {
+        "Feature 1": "Bright_120",
+        "Feature 2": "Bright_140",
+        "Pearson r": 0.991675037241279,
+        "Abs r": 0.991675037241279
+      },
+      {
+        "Feature 1": "Mean_R",
+        "Feature 2": "Mean_R_40",
+        "Pearson r": 0.9908988325352129,
+        "Abs r": 0.9908988325352129
+      },
+      {
+        "Feature 1": "Mean_G",
+        "Feature 2": "Mean_G_40",
+        "Pearson r": 0.9908546269754193,
+        "Abs r": 0.9908546269754193
+      }
+    ],
+    "top_corr_base": [
+      {
+        "Feature 1": "Mean_R",
+        "Feature 2": "Mean_G",
+        "Pearson r": 0.9817565802831162,
+        "Abs r": 0.9817565802831162
+      },
+      {
+        "Feature 1": "Bright",
+        "Feature 2": "Mean_R",
+        "Pearson r": 0.970631982585709,
+        "Abs r": 0.970631982585709
+      },
+      {
+        "Feature 1": "Bright",
+        "Feature 2": "Mean_G",
+        "Pearson r": 0.9674256643876141,
+        "Abs r": 0.9674256643876141
+      },
+      {
+        "Feature 1": "SD_R",
+        "Feature 2": "SD_G",
+        "Pearson r": 0.9522372728410782,
+        "Abs r": 0.9522372728410782
+      },
+      {
+        "Feature 1": "BrdIndx",
+        "Feature 2": "ShpIndx",
+        "Pearson r": 0.9339153871108147,
+        "Abs r": 0.9339153871108147
+      }
+    ],
+    "strongest_neg_all": {
+      "pair": [
+        "GLCM1_140",
+        "GLCM3_140"
+      ],
+      "r": -0.9354
+    },
+    "pca_evr_top5_pct": [
+      27.29,
+      17.07,
+      10.24,
+      7.47,
+      5.11
+    ],
+    "pca_evr_bot2_pct": [
+      0.0,
+      0.0
+    ],
+    "pca_unstd_pc1_pct": 80.57,
+    "pca_unstd_dom_feature": "Area_140",
+    "pca_manual_diff": 2.7755575615628914e-16,
+    "varying_p": [
+      {
+        "Target Variance": "50%",
+        "Components (p)": 3,
+        "Dim Reduction (%)": 98.0,
+        "Actual Retained (%)": 54.6,
+        "Reconstruction MSE": 0.454,
+        "Reconstruction RMSE": 0.6738,
+        "Rel. Frobenius Err": 0.6738
+      },
+      {
+        "Target Variance": "70%",
+        "Components (p)": 6,
+        "Dim Reduction (%)": 95.9,
+        "Actual Retained (%)": 71.71,
+        "Reconstruction MSE": 0.2829,
+        "Reconstruction RMSE": 0.5319,
+        "Rel. Frobenius Err": 0.5319
+      },
+      {
+        "Target Variance": "80%",
+        "Components (p)": 10,
+        "Dim Reduction (%)": 93.2,
+        "Actual Retained (%)": 81.09,
+        "Reconstruction MSE": 0.1891,
+        "Reconstruction RMSE": 0.4348,
+        "Rel. Frobenius Err": 0.4348
+      },
+      {
+        "Target Variance": "85%",
+        "Components (p)": 13,
+        "Dim Reduction (%)": 91.2,
+        "Actual Retained (%)": 85.22,
+        "Reconstruction MSE": 0.1478,
+        "Reconstruction RMSE": 0.3844,
+        "Rel. Frobenius Err": 0.3844
+      },
+      {
+        "Target Variance": "90%",
+        "Components (p)": 19,
+        "Dim Reduction (%)": 87.1,
+        "Actual Retained (%)": 90.31,
+        "Reconstruction MSE": 0.0969,
+        "Reconstruction RMSE": 0.3112,
+        "Rel. Frobenius Err": 0.3112
+      },
+      {
+        "Target Variance": "95%",
+        "Components (p)": 31,
+        "Dim Reduction (%)": 78.9,
+        "Actual Retained (%)": 95.19,
+        "Reconstruction MSE": 0.0481,
+        "Reconstruction RMSE": 0.2194,
+        "Rel. Frobenius Err": 0.2194
+      },
+      {
+        "Target Variance": "99%",
+        "Components (p)": 64,
+        "Dim Reduction (%)": 56.5,
+        "Actual Retained (%)": 99.03,
+        "Reconstruction MSE": 0.0097,
+        "Reconstruction RMSE": 0.0983,
+        "Rel. Frobenius Err": 0.0983
+      }
+    ],
+    "top_pc1_loadings": {
+      "Mean_R_100": 0.133,
+      "Mean_R_120": 0.133,
+      "Mean_R_140": 0.133,
+      "Mean_R_80": 0.133,
+      "Mean_G_140": 0.131,
+      "Mean_G_120": 0.131
+    },
+    "top_pc2_loadings": {
+      "ShpIndx_80": 0.157,
+      "ShpIndx_100": 0.156,
+      "ShpIndx_120": 0.149,
+      "BordLngth_100": 0.149,
+      "Dens_80": -0.146,
+      "Round_80": 0.146
+    },
+    "comparison": [
+      {
+        "Dataset": "ULC",
+        "Representation": "Original (Standardized)",
+        "Dims (p)": 147,
+        "Dim Reduction (%)": 0.0,
+        "Retained Var (%)": 100.0,
+        "Max |Off-Diag r|": 0.9936,
+        "Recon. RMSE": 0.0,
+        "5-Fold LogReg Acc (%)": 81.9
+      },
+      {
+        "Dataset": "ULC",
+        "Representation": "PCA (90% var, p=19)",
+        "Dims (p)": 19,
+        "Dim Reduction (%)": 87.1,
+        "Retained Var (%)": 90.31,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.3112,
+        "5-Fold LogReg Acc (%)": 81.9
+      },
+      {
+        "Dataset": "ULC",
+        "Representation": "PCA (80% var, p=10)",
+        "Dims (p)": 10,
+        "Dim Reduction (%)": 93.2,
+        "Retained Var (%)": 81.09,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.4348,
+        "5-Fold LogReg Acc (%)": 81.6
+      },
+      {
+        "Dataset": "ULC",
+        "Representation": "PCA (2D, p=2)",
+        "Dims (p)": 2,
+        "Dim Reduction (%)": 98.6,
+        "Retained Var (%)": 44.36,
+        "Max |Off-Diag r|": 0.0,
+        "Recon. RMSE": 0.7459,
+        "5-Fold LogReg Acc (%)": 59.35
+      }
+    ]
+  },
+  "top_vs_bot": [
+    {
+      "Dataset": "CKD",
+      "Selection": "Top-2 PCs (PC1, PC2)",
+      "Explained Variance (%)": 37.1574,
+      "Eigenvalues": "7.069, 1.871",
+      "Reconstruction RMSE": 0.7927
+    },
+    {
+      "Dataset": "CKD",
+      "Selection": "Bottom-2 PCs (PC23, PC24)",
+      "Explained Variance (%)": 1.7194,
+      "Eigenvalues": "0.2705, 0.1432",
+      "Reconstruction RMSE": 0.9914
+    },
+    {
+      "Dataset": "ULC",
+      "Selection": "Top-2 PCs (PC1, PC2)",
+      "Explained Variance (%)": 44.3631,
+      "Eigenvalues": "40.182, 25.129",
+      "Reconstruction RMSE": 0.7459
+    },
+    {
+      "Dataset": "ULC",
+      "Selection": "Bottom-2 PCs (PC146, PC147)",
+      "Explained Variance (%)": 0.0,
+      "Eigenvalues": "0.000000, 0.000000",
+      "Reconstruction RMSE": 1.0
+    }
+  ]
+}
